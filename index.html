@@ -240,6 +240,12 @@ function recalc() {
     const budgetLevel = parseInt(document.getElementById('budgetLevel').value);
     const exchange = parseFloat(document.getElementById('exchangeRate').value) || 4.7;
 
+    // Auto-update budget level based on UniLodge count
+    const ulCount = orders.filter(o => o.supplier === 'UniLodge').length;
+    if (ulCount > 0 && orders.length > 0) {
+        document.getElementById('budgetLevel').value = ulCount;
+    }
+
     // Calculate each order
     let totalBonus = 0;
     let breakdown = [];

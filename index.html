@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>薪资计算器</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" rel="stylesheet">
+<style>
+:root {--bg:#fafaf9;--card:#fff;--text:#1a1a1a;--muted:#6b7280;--border:#e5e4e1;--accent:#2563eb;--green:#059669;--amber:#d97706;--red:#dc2626;--radius:10px;--font:'Satoshi',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0c0c;--card:#161616;--text:#e5e5e5;--muted:#8b8b8b;--border:#262626}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-family:var(--font);-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--text)}
+body{max-width:1100px;margin:0 auto;padding:24px 20px 60px;line-height:1.6}
+.header{margin-bottom:24px}
+.header h1{font-size:1.4rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.header .meta{color:var(--muted);font-size:.8rem}
+
+.layout{display:grid;grid-template-columns:1fr 400px;gap:20px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px}
+.card h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px;font-weight:600}
+
+/* Settings */
+.setting-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.setting-row label{font-size:.8rem;font-weight:500;color:var(--muted);min-width:80px}
+.setting-row input,.setting-row select{padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font);font-size:.84rem;width:80px;outline:none}
+.setting-row select{width:140px}
+.setting-row input:focus,.setting-row select:focus{border-color:var(--accent)}
+
+/* Order form */
+.order-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;padding:12px 0}
+.order-form .field{display:flex;flex-direction:column;gap:2px}
+.order-form label{font-size:.7rem;font-weight:500;color:var(--muted)}
+.order-form select,.order-form input{padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font);font-size:.84rem;outline:none}
+.order-form select{min-width:120px}
+.order-form input{width:80px}
+
+.btn{padding:9px 18px;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:600;font-family:var(--font);border:none;transition:all 150ms;display:inline-flex;align-items:center;gap:4px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{opacity:.9}
+.btn-danger{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+.btn-danger:hover{background:#fee2e2}
+
+/* Order list */
+.order-list{max-height:500px;overflow-y:auto}
+.order-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:.82rem}
+.order-item .oi-supplier{min-width:90px;font-weight:600;font-size:.76rem}
+.order-item .oi-detail{flex:1;font-size:.76rem;color:var(--muted)}
+.order-item .oi-bonus{font-weight:700;font-size:.82rem;white-space:nowrap}
+.order-item .oi-del{cursor:pointer;color:var(--muted);padding:4px}
+.order-item .oi-del:hover{color:var(--red)}
+
+/* Result */
+.result-section{margin-top:16px}
+.result-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem}
+.result-row.total{font-size:1.1rem;font-weight:700;border-bottom:none;margin-top:8px;padding-top:12px;border-top:2px solid var(--accent)}
+.result-row .val{font-weight:600}
+.result-row .val.highlight{color:var(--accent);font-size:1.2rem}
+
+.breakdown{font-size:.76rem;color:var(--muted);margin-top:8px;line-height:1.8}
+.breakdown span{font-weight:600;color:var(--text)}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>💰 薪资计算器</h1>
+    <p class="meta">UniLodge / Scape / Student One · 自动计算奖金与工资</p>
+</div>
+
+<div class="layout">
+    <!-- LEFT: Order input & list -->
+    <div>
+        <!-- Settings -->
+        <div class="card">
+            <h3>📊 全局设置</h3>
+            <div class="setting-row">
+                <label>预算达成 (UniLodge)</label>
+                <input type="number" id="budgetLevel" value="0" step="1" onchange="recalc()" style="width:70px">
+                <label>汇率</label>
+                <input type="number" id="exchangeRate" value="4.7" step="0.1" onchange="recalc()">
+            </div>
+            <div class="setting-row">
+                <label>UniLodge佣金%</label><input type="number" id="ulRate" value="5" step="0.5" onchange="recalc()">
+                <label>Scape佣金%</label><input type="number" id="scapeRate" value="3" step="0.5" onchange="recalc()">
+                <label>Student One%</label><input type="number" id="soRate" value="10" step="0.5" onchange="recalc()">
+            </div>
+        </div>
+
+        <!-- Add Order -->
+        <div class="card">
+            <h3>➕ 添加成单</h3>
+            <div class="order-form">
+                <div class="field">
+                    <label>供应商</label>
+                    <select id="newSupplier">
+                        <option value="UniLodge">UniLodge</option>
+                        <option value="Scape">Scape</option>
+                        <option value="Student One">Student One</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>周租金(AUD)</label>
+                    <input type="number" id="newPrice" value="519" step="1">
+                </div>
+                <div class="field">
+                    <label>租期(周)</label>
+                    <input type="number" id="newTerm" value="48" step="1">
+                </div>
+                <div class="field">
+                    <label>返现(AUD)</label>
+                    <input type="number" id="newRebate" value="110" step="1">
+                </div>
+                <button class="btn btn-primary" onclick="addOrder()">添加</button>
+            </div>
+        </div>
+
+        <!-- Order List -->
+        <div class="card">
+            <h3>📋 成单列表 (<span id="orderCount">0</span> 单)</h3>
+            <div class="order-list" id="orderList">
+                <p style="color:var(--muted);text-align:center;padding:20px">暂无成单，添加上面的表单</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Result -->
+    <div class="card" style="position:sticky;top:24px">
+        <h3>💵 工资明细</h3>
+        <div class="result-section" id="resultSection">
+            <p style="color:var(--muted)">添加成单后自动计算</p>
+        </div>
+        <button class="btn btn-danger" onclick="clearAll()" style="margin-top:12px;width:100%">清空全部</button>
+    </div>
+</div>
+
+<script>
+// ===== State =====
+let orders = [];
+
+// ===== Rules =====
+function getBaseSalary(count) {
+    if (count <= 4) return 4000;
+    if (count <= 9) return 4300;
+    if (count <= 14) return 5000;
+    if (count <= 20) return 5500;
+    if (count <= 26) return 6000;
+    if (count <= 33) return 6500;
+    return 7000;
+}
+
+function getCommissionRate(count) {
+    if (count <= 4) return 5;
+    if (count <= 9) return 5.5;
+    if (count <= 14) return 7;
+    if (count <= 20) return 8;
+    if (count <= 26) return 9;
+    if (count <= 33) return 10;
+    return 11;
+}
+
+function getBudgetAdjust(level) {
+    if (level >= 3) return 1.5;
+    if (level === 2) return 1;
+    if (level === 1) return 0.5;
+    if (level === 0) return 0;
+    if (level === -1) return -0.5;
+    if (level === -2) return -0.75;
+    if (level === -3) return -1;
+    if (level === -4) return -1.25;
+    if (level === -5) return -1.5;
+    if (level === -6) return -1.75;
+    if (level === -7) return -2;
+    if (level === -8) return -2.25;
+    if (level === -9) return -2.5;
+    if (level === -10) return -2.75;
+    return 0;
+}
+
+function getSupplierRate(supplier) {
+    if (supplier === 'UniLodge') return parseFloat(document.getElementById('ulRate').value) || 5;
+    if (supplier === 'Scape') return parseFloat(document.getElementById('scapeRate').value) || 3;
+    if (supplier === 'Student One') return parseFloat(document.getElementById('soRate').value) || 10;
+    return 5;
+}
+
+function getBonusCap(supplier) {
+    if (supplier === 'UniLodge') return 350;
+    return 100; // Scape / Student One
+}
+
+// ===== Calculation =====
+function calcOrderBonus(order, count, rate, budgetLevel) {
+    const supplierRate = getSupplierRate(order.supplier);
+    const exchange = parseFloat(document.getElementById('exchangeRate').value) || 4.7;
+
+    // Commission = (price * term * supplierRate% - rebate) * exchange
+    const commission = (order.price * order.term * supplierRate / 100 - order.rebate) * exchange;
+
+    // UniLodge: apply budget adjustment + floor rate 10%
+    let bonusRate;
+    if (order.supplier === 'UniLodge') {
+        bonusRate = rate + getBudgetAdjust(budgetLevel);
+        if (bonusRate < 10) bonusRate = 10;
+    } else {
+        bonusRate = rate;
+    }
+
+    // Bonus = commission * bonusRate%
+    const bonus = commission * bonusRate / 100;
+
+    // Cap
+    const cap = getBonusCap(order.supplier);
+    const cappedBonus = Math.min(bonus, cap);
+
+    return {
+        commission: commission,
+        bonusRate: bonusRate,
+        bonus: bonus,
+        cappedBonus: cappedBonus,
+        cap: cap,
+    };
+}
+
+// ===== Render =====
+function recalc() {
+    const count = orders.length;
+    const baseSalary = getBaseSalary(count);
+    const rate = getCommissionRate(count);
+    const budgetLevel = parseInt(document.getElementById('budgetLevel').value);
+    const exchange = parseFloat(document.getElementById('exchangeRate').value) || 4.7;
+
+    // Calculate each order
+    let totalBonus = 0;
+    let breakdown = [];
+
+    orders.forEach((order, i) => {
+        const result = calcOrderBonus(order, count, rate, budgetLevel);
+        totalBonus += result.cappedBonus;
+        breakdown.push({ ...order, ...result });
+    });
+
+    const totalSalary = baseSalary + totalBonus;
+
+    // Stats per supplier
+    const stats = {};
+    orders.forEach(o => {
+        if (!stats[o.supplier]) stats[o.supplier] = { count: 0, totalCapBonus: 0 };
+        stats[o.supplier].count++;
+    });
+    breakdown.forEach(b => {
+        stats[b.supplier].totalCapBonus += b.cappedBonus;
+    });
+
+    // Render result
+    document.getElementById('orderCount').textContent = count;
+
+    const resultDiv = document.getElementById('resultSection');
+    let statsHtml = '';
+    for (const [s, st] of Object.entries(stats)) {
+        statsHtml += `${s}: ${st.count}单 × ${getSupplierRate(s)}%佣金 × ${getBonusCap(s)}元封顶 = ${st.totalCapBonus.toFixed(0)}元<br>`;
+    }
+
+    resultDiv.innerHTML = `
+        <div class="result-row"><span>成单数量</span><span class="val">${count} 单</span></div>
+        <div class="result-row"><span>提成比例</span><span class="val">${rate}% ${budgetLevel !== 0 ? '(预算' + (budgetLevel > 0 ? '+' : '') + budgetLevel + ': ' + (budgetLevel > 0 ? '+' : '') + getBudgetAdjust(budgetLevel) + '%)' : ''}</span></div>
+        <div class="result-row"><span>基本工资</span><span class="val">¥${baseSalary.toLocaleString()}</span></div>
+        <div class="result-row"><span>奖金合计</span><span class="val">¥${totalBonus.toFixed(0)}</span></div>
+        <div class="result-row total"><span>💰 总工资</span><span class="val highlight">¥${totalSalary.toFixed(0)}</span></div>
+        <div class="breakdown" style="margin-top:12px"><strong>奖金明细：</strong><br>${statsHtml || '无数据'}汇率: ${exchange} | 基本工资按 ${count}单 = ¥${baseSalary}</div>
+    `;
+
+    // Render order list
+    const listDiv = document.getElementById('orderList');
+    if (orders.length === 0) {
+        listDiv.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px">暂无成单，添加上面的表单</p>';
+    } else {
+        listDiv.innerHTML = breakdown.map((o, i) => `
+            <div class="order-item">
+                <span class="oi-supplier">${o.supplier}</span>
+                <span class="oi-detail">$${o.price}/周 × ${o.term}周 - 返$${o.rebate}</span>
+                <span class="oi-detail">佣金: ¥${o.commission.toFixed(2)}</span>
+                <span class="oi-bonus">¥${o.cappedBonus.toFixed(0)}${o.bonus !== o.cappedBonus ? ' (封顶)' : ''}</span>
+                <span class="oi-del" onclick="removeOrder(${i})" title="删除">✕</span>
+            </div>
+        `).join('');
+    }
+}
+
+function addOrder() {
+    const supplier = document.getElementById('newSupplier').value;
+    const price = parseFloat(document.getElementById('newPrice').value) || 0;
+    const term = parseInt(document.getElementById('newTerm').value) || 0;
+    const rebate = parseFloat(document.getElementById('newRebate').value) || 0;
+
+    if (price <= 0 || term <= 0) { alert('请填写周租金和租期'); return; }
+
+    orders.push({ supplier, price, term, rebate });
+    recalc();
+}
+
+function removeOrder(i) {
+    orders.splice(i, 1);
+    recalc();
+}
+
+function clearAll() {
+    if (!confirm('确定清空全部成单？')) return;
+    orders = [];
+    recalc();
+}
+
+// Initial
+recalc();
+</script>
+</body>
+</html>

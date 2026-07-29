@@ -128,6 +128,13 @@ body{max-width:1100px;margin:0 auto;padding:24px 20px 60px;line-height:1.6}
     <!-- RIGHT: Result -->
     <div class="card" style="position:sticky;top:24px">
         <h3>💵 工资明细</h3>
+        <div class="setting-row" style="margin-bottom:12px">
+            <label style="min-width:95px">UniLodge上限</label><input type="number" id="ulCap" value="350" step="10" onchange="recalc()" style="width:80px">
+            <label>Scape上限</label><input type="number" id="scapeCap" value="100" step="10" onchange="recalc()" style="width:80px">
+        </div>
+        <div class="setting-row">
+            <label style="min-width:95px">Student One上限</label><input type="number" id="soCap" value="100" step="10" onchange="recalc()" style="width:80px">
+        </div>
         <div class="result-section" id="resultSection">
             <p style="color:var(--muted)">添加成单后自动计算</p>
         </div>
@@ -186,8 +193,10 @@ function getSupplierRate(supplier) {
 }
 
 function getBonusCap(supplier) {
-    if (supplier === 'UniLodge') return 350;
-    return 100; // Scape / Student One
+    if (supplier === 'UniLodge') return parseInt(document.getElementById('ulCap').value) || 350;
+    if (supplier === 'Scape') return parseInt(document.getElementById('scapeCap').value) || 100;
+    if (supplier === 'Student One') return parseInt(document.getElementById('soCap').value) || 100;
+    return 100;
 }
 
 // ===== Calculation =====
